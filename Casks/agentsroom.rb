@@ -1,9 +1,9 @@
 cask "agentsroom" do
   arch arm: "", intel: "-x64"
 
-  version "1.313.0"
-  sha256 arm:   "6f4869ead4e1ec101b20b85d554b2bdc45c94e29002b9d76e8ef672f9edaf640",
-         intel: "4507cfcdca28c92bfb33b42e063dabf36ed9b969286d105d2383d40841f4d91f"
+  version "1.314.0"
+  sha256 arm:   "9c1bfd6d6273c83703e487668651da404bc62d8ef712c366a99f6ccdd2d8914a",
+         intel: "954f1da9bb6b70ee5206ce92ca03156817004d70cf070a00c90fd2db83e2990c"
 
   url "https://agentsroom.dev/downloads/AgentsRoom-#{version}#{arch}.dmg"
   name "AgentsRoom"
