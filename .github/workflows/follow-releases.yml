@@ -65,6 +65,20 @@ jobs:
           gh release download "v$KOMAC_VERSION" --repo russellbanks/Komac --pattern "$asset" --pattern SHA256SUMS
           grep "[ *]$asset\$" SHA256SUMS | sha256sum -c -
           tar xzf "$asset"
-          ./komac update "$PACKAGE" --version "$latest" \
-            --urls "$DOWNLOADS/AgentsRoom-$latest-x64.exe" "$DOWNLOADS/AgentsRoom-$latest-arm64.exe" \
-            --submit --token "$GH_TOKEN"
+          # Same manifest as the version already in winget, with the new version,
+          # hashes and date: "komac update" merges the user and machine scopes.
+          base=$(gh api "$path" --jq '.[].name' | sort -V | tail -1)
+          mkdir -p manifests
+          for f in installer.yaml locale.en-US.yaml yaml; do
+            gh api "$path/$base/$PACKAGE.$f" -H "Accept: application/vnd.github.raw" > "manifests/$PACKAGE.$f"
+          done
+          sed -i.bak "s/${base//./\\.}/$latest/g; s/^ReleaseDate: .*/ReleaseDate: $(date -u +%F)/" manifests/*.yaml
+          for arch in x64 arm64; do
+            new=$(curl -fsSL "$DOWNLOADS/AgentsRoom-$latest-$arch.exe" | sha256sum | awk '{print toupper($1)}')
+            old=$(grep -A1 -e "-$arch\.exe" "manifests/$PACKAGE.installer.yaml" | awk '/InstallerSha256/{print $2; exit}')
+            sed -i.bak "s/$old/$new/g" "manifests/$PACKAGE.installer.yaml"
+          done
+          rm -f manifests/*.bak
+          cat "manifests/$PACKAGE.installer.yaml"
+          [ "$(grep -c '^  Scope: ' "manifests/$PACKAGE.installer.yaml")" = 4 ]
+          ./komac submit manifests --yes --token "$GH_TOKEN"
